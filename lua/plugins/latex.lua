@@ -13,7 +13,30 @@ return {
       -- VimTeX configuration goes here, e.g.
       -- In init.lua
       vim.g.tex_flavor = 'latex'
-      vim.g.vimtex_view_method = 'zathura'
+      -- Viewer selection, probed from the session, not hardcoded:
+      --  * X session (DISPLAY + xdotool): 'wzathura' -- pgrep-based view that
+      --    hands --synctex-forward to the running single-instance zathura and
+      --    finds its window via xdotool (see autoload/vimtex/view/wzathura.vim).
+      --  * Wayland session: upstream 'zathura' -- there is no standard CLI for
+      --    Wayland window ids, so this branch only works once vimtex grows
+      --    native Wayland support; it is the seam for that day.
+      --  * VIMTEX_VIEW_METHOD overrides the probe by hand.
+      local function pick_view_method()
+        local override = vim.env.VIMTEX_VIEW_METHOD
+        if override ~= nil and override ~= "" then
+          return override
+        end
+        if vim.env.DISPLAY ~= nil and vim.env.DISPLAY ~= ""
+            and vim.fn.executable("xdotool") == 1 then
+          return "wzathura"
+        end
+        if vim.env.WAYLAND_DISPLAY ~= nil and vim.env.WAYLAND_DISPLAY ~= ""
+          then
+          return "zathura"
+        end
+        return "wzathura"
+      end
+      vim.g.vimtex_view_method = pick_view_method()
 
       -- vim.g.vimtex_quickfix_open_on_warning = 0
       vim.g.vimtex_quickfix_mode = 0
